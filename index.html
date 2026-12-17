@@ -174,7 +174,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin: 8px 0 14px;
+      margin: 6px 0 12px;
     }
 
     .circle-btn {
@@ -182,10 +182,10 @@
       border: 1.5px solid var(--border-color);
       background: var(--bg-base);
       color: var(--text-main);
-      width: 58px;
-      height: 58px;
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -204,9 +204,9 @@
       background: var(--accent);
       border-color: var(--accent);
       color: #FFFFFF;
-      width: 82px;
-      height: 82px;
-      font-size: 18px;
+      width: 74px;
+      height: 74px;
+      font-size: 17px;
       flex-direction: column;
       line-height: 1.1;
     }
@@ -222,7 +222,7 @@
     }
 
     .count-number {
-      font-size: 52px;
+      font-size: 48px;
       font-weight: 800;
       line-height: 1;
       color: var(--text-main);
@@ -230,7 +230,7 @@
     }
 
     .count-unit {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-muted);
       margin-top: 4px;
@@ -247,7 +247,7 @@
       border: 1px solid var(--border-color);
       background: var(--bg-base);
       color: var(--text-main);
-      height: 40px;
+      height: 38px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 700;
@@ -259,10 +259,72 @@
       background: var(--surface-subtle);
     }
 
-    .pill-btn.primary {
-      background: var(--accent);
+    /* QA分類ボタングリッド */
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .cat-btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-base);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      text-align: left;
+    }
+
+    .cat-btn:active {
+      background: var(--accent-soft);
       border-color: var(--accent);
+      transform: scale(0.98);
+    }
+
+    .cat-btn.has-count {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .cat-count {
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      font-size: 12px;
+      font-weight: 800;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cat-btn.has-count .cat-count {
+      background: var(--accent);
       color: #FFFFFF;
+      border-color: var(--accent);
     }
 
     /* タイマー・実績カード */
@@ -345,6 +407,33 @@
       font-size: 12px;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
+    }
+
+    /* 内訳バー（履歴） */
+    .stat-row {
+      margin-bottom: 10px;
+    }
+    .stat-row:last-child {
+      margin-bottom: 0;
+    }
+    .stat-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-track {
+      height: 8px;
+      background: var(--surface-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .stat-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
     }
 
     /* メモ・入力 */
@@ -526,11 +615,20 @@
       const STORAGE_KEY = 'asin_counter_ume_v1';
       const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
+      const CATEGORIES = [
+        { id: 'checkin', label: 'チェックインミス' },
+        { id: 'over', label: '超過' },
+        { id: 'ambiguous', label: 'あいまい' },
+        { id: 'fba', label: 'FBAラベル不一致' },
+        { id: 'expiry', label: '有効期限' },
+        { id: 'worker', label: '作業者ミス' }
+      ];
+
       let state = {
         activeTab: 'count',
         currentDate: getTodayStr(),
         targetPerHour: 8,
-        records: {} // { 'YYYY-MM-DD': { count, elapsedSec, runningSinceMs, note } }
+        records: {} // { 'YYYY-MM-DD': { count, elapsedSec, runningSinceMs, note, breakdown: {}, log: [] } }
       };
 
       function getTodayStr(dt = new Date()) {
@@ -573,10 +671,15 @@
             count: 0,
             elapsedSec: 0,
             runningSinceMs: null,
-            note: ''
+            note: '',
+            breakdown: {},
+            log: []
           };
         }
-        return state.records[dateStr];
+        const r = state.records[dateStr];
+        if (!r.breakdown || typeof r.breakdown !== 'object') r.breakdown = {};
+        if (!Array.isArray(r.log)) r.log = [];
+        return r;
       }
 
       function getTotalSec(rec) {
@@ -647,6 +750,18 @@
           }
         }
 
+        const catButtonsHtml = CATEGORIES.map(cat => {
+          const c = rec.breakdown[cat.id] || 0;
+          return `
+            <button type="button" class="cat-btn ${c > 0 ? 'has-count' : ''}" data-cat-id="${cat.id}">
+              <span>${cat.label}</span>
+              <span class="cat-count">${c}</span>
+            </button>
+          `;
+        }).join('');
+
+        const catTotalToday = CATEGORIES.reduce((s, cat) => s + (rec.breakdown[cat.id] || 0), 0);
+
         const main = document.getElementById('mainContent');
         main.innerHTML = `
           <div class="card">
@@ -656,7 +771,7 @@
             </div>
 
             <div class="counter-main">
-              <button type="button" class="circle-btn" id="btnMinus" aria-label="1減らす">-</button>
+              <button type="button" class="circle-btn" id="btnMinus" aria-label="1つ戻す">-</button>
               <div class="count-display">
                 <div class="count-number">${rec.count}</div>
                 <div class="count-unit">ASIN</div>
@@ -671,6 +786,16 @@
               <button type="button" class="pill-btn" id="btnPlus5">+5 ASIN</button>
               <button type="button" class="pill-btn" id="btnAddMin">+15分</button>
               <button type="button" class="pill-btn" id="btnResetDay">リセット</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title">
+              <span>QA内容別（タップで +1 ASIN）</span>
+              <span>内訳計 ${catTotalToday}</span>
+            </div>
+            <div class="cat-grid">
+              ${catButtonsHtml}
             </div>
           </div>
 
@@ -709,37 +834,63 @@
           </div>
         `;
 
-        document.getElementById('btnPlus').addEventListener('click', () => {
-          rec.count += 1;
-          save();
-          renderCountView();
-        });
-        document.getElementById('btnMinus').addEventListener('click', () => {
-          if (rec.count > 0) {
-            rec.count -= 1;
+        // 項目ボタン（全体+1 & 項目+1）
+        main.querySelectorAll('[data-cat-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const catId = btn.dataset.catId;
+            const cat = CATEGORIES.find(c => c.id === catId);
+            rec.count += 1;
+            rec.breakdown[catId] = (rec.breakdown[catId] || 0) + 1;
+            rec.log.push(catId);
             save();
             renderCountView();
-          }
+            if (cat) showToast(`${cat.label} +1`);
+          });
         });
-        document.getElementById('btnPlus5').addEventListener('click', () => {
-          rec.count += 5;
+
+        document.getElementById('btnPlus').addEventListener('click', () => {
+          rec.count += 1;
+          rec.log.push('plain');
           save();
           renderCountView();
         });
+
+        document.getElementById('btnMinus').addEventListener('click', () => {
+          if (rec.count <= 0) return;
+          rec.count -= 1;
+          const last = rec.log.pop();
+          if (last && last !== 'plain' && rec.breakdown[last] > 0) {
+            rec.breakdown[last] -= 1;
+          }
+          save();
+          renderCountView();
+        });
+
+        document.getElementById('btnPlus5').addEventListener('click', () => {
+          rec.count += 5;
+          for (let i = 0; i < 5; i++) rec.log.push('plain');
+          save();
+          renderCountView();
+        });
+
         document.getElementById('btnAddMin').addEventListener('click', () => {
           rec.elapsedSec = (rec.elapsedSec || 0) + 15 * 60;
           save();
           renderCountView();
           showToast('実働時間を +15分 しました');
         });
+
         document.getElementById('btnResetDay').addEventListener('click', () => {
           rec.count = 0;
           rec.elapsedSec = 0;
           rec.runningSinceMs = null;
+          rec.breakdown = {};
+          rec.log = [];
           save();
           renderCountView();
           showToast('この日のカウントをリセットしました');
         });
+
         document.getElementById('btnToggleTimer').addEventListener('click', () => {
           if (rec.runningSinceMs) {
             rec.elapsedSec = getTotalSec(rec);
@@ -750,6 +901,7 @@
           save();
           renderCountView();
         });
+
         document.getElementById('inpNote').addEventListener('input', (e) => {
           rec.note = e.target.value;
           save();
@@ -774,17 +926,52 @@
         const totalSec = dates.reduce((s, d) => s + getTotalSec(state.records[d]), 0);
         const avgPace = calcPacePerHour(totalAsin, totalSec);
 
+        // 全期間のQA内容別集計
+        const totalBreakdown = {};
+        let totalCatCount = 0;
+        dates.forEach(d => {
+          const b = state.records[d].breakdown || {};
+          CATEGORIES.forEach(cat => {
+            const c = b[cat.id] || 0;
+            totalBreakdown[cat.id] = (totalBreakdown[cat.id] || 0) + c;
+            totalCatCount += c;
+          });
+        });
+
+        const sortedCats = [...CATEGORIES].sort((a, b) => (totalBreakdown[b.id] || 0) - (totalBreakdown[a.id] || 0));
+        const breakdownHtml = totalCatCount > 0 ? sortedCats.map(cat => {
+          const c = totalBreakdown[cat.id] || 0;
+          const pct = Math.round((c / totalCatCount) * 100);
+          return `
+            <div class="stat-row">
+              <div class="stat-head">
+                <span>${cat.label}</span>
+                <span>${c}件 (${pct}%)</span>
+              </div>
+              <div class="stat-track">
+                <div class="stat-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div style="font-size:13px; color:var(--text-muted);">QA内容別の記録はまだありません。</div>`;
+
         const rowsHtml = dates.map(d => {
           const r = state.records[d];
           const sec = getTotalSec(r);
           const pace = calcPacePerHour(r.count, sec);
+          const b = r.breakdown || {};
+          const topSummary = CATEGORIES
+            .filter(cat => (b[cat.id] || 0) > 0)
+            .map(cat => `${cat.label}${b[cat.id]}`)
+            .join(' / ');
           return `
             <div class="history-row" data-jump-date="${d}">
-              <div>
+              <div style="min-width:0; padding-right:8px;">
                 <div class="history-date">${formatDate(d)}</div>
-                <div class="history-sub">実働 ${fmtSec(sec)}${r.note ? ` ・ ${r.note.slice(0, 18)}` : ''}</div>
+                <div class="history-sub">実働 ${fmtSec(sec)}${r.note ? ` ・ ${r.note.slice(0, 16)}` : ''}</div>
+                ${topSummary ? `<div class="history-sub" style="margin-top:2px;">${topSummary}</div>` : ''}
               </div>
-              <div class="history-right">
+              <div class="history-right" style="flex-shrink:0;">
                 <div class="history-count">${r.count} ASIN</div>
                 <div class="history-sub">${sec >= 60 ? `${pace.toFixed(1)} /h` : '--'}</div>
               </div>
@@ -805,6 +992,15 @@
               </div>
             </div>
           </div>
+
+          <div class="card">
+            <div class="section-title">
+              <span>QA内容別 内訳（累計）</span>
+              <span>${totalCatCount}件</span>
+            </div>
+            ${breakdownHtml}
+          </div>
+
           <div class="card">${rowsHtml}</div>
         `;
 
