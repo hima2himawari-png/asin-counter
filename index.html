@@ -1,1106 +1,1244 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ASINカウンター</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slateBg: '#f1f5f9',
+            slateAccent: '#3b5978',
+            slateAccentHover: '#47688a',
+            slateSoft: '#e6edf4',
+            navyText: '#1e293b',
+            mutedText: '#64748b',
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 2px 10px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03)',
+            btn: '0 4px 12px rgba(59, 89, 120, 0.25)',
+          }
+        }
+      }
+    }
+  </script>
   <style>
-    :root {
-      --bg-base: #EEF2F5;
-      --surface: #FFFFFF;
-      --surface-subtle: #E2E8EE;
-      --text-main: #1E293B;
-      --text-muted: #64748B;
-      --border-color: #CBD5E1;
-      --accent: #476A8A;
-      --accent-hover: #37536D;
-      --accent-soft: #DCE6EF;
-      --danger: #C84B5A;
-      --danger-soft: #FBE6E9;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --nav-height: 62px;
-    }
-
     * {
-      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
     }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background-color: var(--bg-base);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      font-size: 15px;
-      line-height: 1.45;
-      overflow: hidden;
-      -webkit-user-select: none;
-      user-select: none;
+    body {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      overscroll-behavior-y: none;
     }
-
-    input, textarea {
-      -webkit-user-select: text;
-      user-select: text;
-      font-family: inherit;
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
     }
-
-    #app {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100dvh;
-      max-width: 640px;
-      margin: 0 auto;
-      background-color: var(--bg-base);
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
-
-    /* ヘッダー */
-    .app-header {
-      background-color: var(--surface);
-      border-bottom: 1px solid var(--border-color);
-      padding: calc(10px + var(--safe-top)) 14px 10px;
-      flex-shrink: 0;
-    }
-
-    .date-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .app-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .date-nav {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .icon-btn {
-      appearance: none;
-      border: 1px solid var(--border-color);
-      background: var(--bg-base);
-      color: var(--text-main);
-      width: 32px;
-      height: 32px;
-      border-radius: 999px;
-      font-size: 15px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    .date-pill {
-      appearance: none;
-      border: 1px solid var(--border-color);
-      background: var(--bg-base);
-      color: var(--text-main);
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .date-pill.not-today {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    /* メイン */
-    .main-content {
-      flex: 1;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 12px 12px calc(var(--nav-height) + var(--safe-bottom) + 18px);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border-color);
-      border-radius: 14px;
-      padding: 14px;
-    }
-
-    /* カウンターカード */
-    .counter-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-
-    .pace-badge {
-      font-size: 12px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .pace-badge.achieved {
-      background: var(--accent);
-      color: #FFFFFF;
-    }
-
-    .pace-badge.low {
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
-
-    .counter-main {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 6px 0 12px;
-    }
-
-    .circle-btn {
-      appearance: none;
-      border: 1.5px solid var(--border-color);
-      background: var(--bg-base);
-      color: var(--text-main);
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      font-size: 22px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      touch-action: manipulation;
-    }
-
-    .circle-btn:active {
-      background: var(--surface-subtle);
+    .press-effect:active {
       transform: scale(0.96);
     }
-
-    .circle-btn.plus {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #FFFFFF;
-      width: 74px;
-      height: 74px;
-      font-size: 17px;
-      flex-direction: column;
-      line-height: 1.1;
+    .pb-safe {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
     }
-
-    .circle-btn.plus:active {
-      background: var(--accent-hover);
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
     }
-
-    .count-display {
-      text-align: center;
-      flex: 1;
-      min-width: 0;
-    }
-
-    .count-number {
-      font-size: 48px;
-      font-weight: 800;
-      line-height: 1;
-      color: var(--text-main);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .count-unit {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
-
-    .quick-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .pill-btn {
-      appearance: none;
-      border: 1px solid var(--border-color);
-      background: var(--bg-base);
-      color: var(--text-main);
-      height: 38px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    .pill-btn:active {
-      background: var(--surface-subtle);
-    }
-
-    /* QA分類ボタングリッド */
-    .section-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .cat-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .cat-btn {
-      appearance: none;
-      border: 1px solid var(--border-color);
-      background: var(--bg-base);
-      color: var(--text-main);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-      text-align: left;
-    }
-
-    .cat-btn:active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      transform: scale(0.98);
-    }
-
-    .cat-btn.has-count {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .cat-count {
-      background: var(--surface);
-      color: var(--text-muted);
-      border: 1px solid var(--border-color);
-      font-size: 12px;
-      font-weight: 800;
-      min-width: 24px;
-      height: 24px;
-      padding: 0 6px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .cat-btn.has-count .cat-count {
-      background: var(--accent);
-      color: #FFFFFF;
-      border-color: var(--accent);
-    }
-
-    /* タイマー・実績カード */
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .metric-box {
-      background: var(--bg-base);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 10px;
-      text-align: center;
-    }
-
-    .metric-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-weight: 700;
-      margin-bottom: 2px;
-    }
-
-    .metric-val {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text-main);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .metric-val.accent {
-      color: var(--accent);
-    }
-
-    .timer-controls {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .timer-btn {
-      flex: 1;
-      height: 44px;
-      border-radius: 10px;
-      border: 1px solid var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    .timer-btn.running {
-      background: var(--accent);
-      color: #FFFFFF;
-    }
-
-    /* プログレスバー */
-    .bar-track {
-      height: 10px;
-      background: var(--surface-subtle);
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 8px 0 6px;
-    }
-
-    .bar-fill {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-
-    .bar-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* 内訳バー（履歴） */
-    .stat-row {
-      margin-bottom: 10px;
-    }
-    .stat-row:last-child {
-      margin-bottom: 0;
-    }
-    .stat-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 4px;
-      font-variant-numeric: tabular-nums;
-    }
-    .stat-track {
-      height: 8px;
-      background: var(--surface-subtle);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .stat-fill {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 999px;
-    }
-
-    /* メモ・入力 */
-    .form-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .form-control {
-      width: 100%;
-      border: 1px solid var(--border-color);
-      background: var(--bg-base);
-      color: var(--text-main);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
-      outline: none;
-    }
-
-    .form-control:focus {
-      border-color: var(--accent);
-      background: var(--surface);
-    }
-
-    /* 履歴リスト */
-    .history-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border-color);
-      cursor: pointer;
-    }
-
-    .history-row:last-child {
-      border-bottom: none;
-    }
-
-    .history-date {
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .history-sub {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .history-right {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .history-count {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--accent);
-    }
-
-    /* 下部ナビ */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      max-width: 640px;
-      margin: 0 auto;
-      height: calc(var(--nav-height) + var(--safe-bottom));
-      padding: 0 8px calc(6px + var(--safe-bottom));
-      background: var(--surface);
-      border-top: 1px solid var(--border-color);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-    }
-
-    .nav-btn {
-      appearance: none;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    .nav-btn.active {
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .nav-btn svg {
-      width: 20px;
-      height: 20px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .toast {
-      position: fixed;
-      top: calc(14px + var(--safe-top));
-      left: 50%;
-      transform: translateX(-50%) translateY(-16px);
-      background: var(--text-main);
-      color: #FFFFFF;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      z-index: 100;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 28px 12px;
-      color: var(--text-muted);
-      font-size: 14px;
+    .timer-dot {
+      animation: pulseDot 1.6s ease-in-out infinite;
     }
   </style>
 </head>
-<body>
-  <div id="app">
-    <header class="app-header">
-      <div class="date-row">
-        <span class="app-title">ASINカウンター</span>
-        <div class="date-nav">
-          <button type="button" class="icon-btn" id="btnPrev" aria-label="前日">&lt;</button>
-          <button type="button" class="date-pill" id="btnDate"></button>
-          <button type="button" class="icon-btn" id="btnNext" aria-label="翌日">&gt;</button>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <h1 class="text-[17px] font-bold tracking-tight text-slate-800 whitespace-nowrap">
+        ASINカウンター
+      </h1>
+      <!-- Date Switcher -->
+      <div class="flex items-center gap-1.5">
+        <button id="prevDateBtn" type="button" aria-label="前の日"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center press-effect transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <button id="dateDisplayBtn" type="button" title="今日に戻る"
+          class="px-3 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[12px] font-semibold whitespace-nowrap press-effect transition">
+          今日
+        </button>
+        <button id="nextDateBtn" type="button" aria-label="次の日"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center press-effect transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Station / Assignment Tabs (配置タブ) -->
+    <div id="stationTabsWrapper" class="border-t border-slate-100 bg-white">
+      <div id="stationTabs" class="max-w-lg mx-auto px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-3.5 pt-3.5 pb-28 space-y-3.5">
+
+    <!-- ==================== VIEW 1: カウント (COUNT) ==================== -->
+    <section id="view-count" class="space-y-3.5">
+
+      <!-- Card 1: Main Counter Card -->
+      <div class="bg-white rounded-2xl shadow-card border border-slate-200/60 p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="currentStationBadge" class="inline-flex items-center px-2 py-0.5 rounded-md bg-slateSoft text-slateAccent text-[11px] font-bold whitespace-nowrap">
+              receive1次
+            </span>
+            <h2 class="text-[13px] font-bold text-slate-600 truncate">QA処理 ASIN数</h2>
+          </div>
+          <span id="goalBadge" class="px-2.5 py-1 rounded-full bg-slateSoft text-slateAccent text-[11px] font-bold whitespace-nowrap">
+            目標 8 ASIN/h
+          </span>
+        </div>
+
+        <!-- Counter Controls -->
+        <div class="flex items-center justify-between px-2 py-2">
+          <!-- Minus Undo Button -->
+          <button id="minusBtn" type="button" aria-label="-1 ASIN"
+            class="w-16 h-16 rounded-full bg-slate-100 border border-slate-200/90 text-slate-700 text-3xl font-medium flex items-center justify-center shadow-sm hover:bg-slate-200 press-effect transition">
+            −
+          </button>
+
+          <!-- Big Count -->
+          <div class="text-center flex-1 px-2">
+            <div id="mainCount" class="text-[58px] leading-none font-extrabold text-navyText tracking-tight tabular-nums">
+              0
+            </div>
+            <div class="text-[12px] font-bold text-slate-500 mt-1">ASIN</div>
+            <div id="allStationsTotalLine" class="text-[11px] font-medium text-slate-400 mt-1">
+              全配置合計: <span class="text-slate-600 font-bold tabular-nums">0</span> ASIN
+            </div>
+          </div>
+
+          <!-- Plus 1 Button -->
+          <button id="plusBtn" type="button" aria-label="+1 ASIN"
+            class="w-20 h-20 rounded-full bg-slateAccent hover:bg-slateAccentHover text-white flex flex-col items-center justify-center shadow-btn press-effect transition">
+            <span class="text-[22px] font-bold leading-none">+1</span>
+            <span class="text-[10px] font-semibold tracking-wider mt-0.5 opacity-90">ASIN</span>
+          </button>
+        </div>
+
+        <!-- Quick Action Row (4 buttons cleanly aligned) -->
+        <div class="grid grid-cols-4 gap-1.5 mt-4">
+          <button id="plus5Btn" type="button"
+            class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-[12px] font-bold press-effect transition">
+            +5 ASIN
+          </button>
+          <button id="bulkAddBtn" type="button"
+            class="py-2.5 rounded-xl bg-slateSoft hover:bg-[#dce6f0] border border-slateAccent/25 text-slateAccent text-[12px] font-bold press-effect transition">
+            +まとめ
+          </button>
+          <button id="plus15MinBtn" type="button"
+            class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-[12px] font-bold press-effect transition">
+            +15分
+          </button>
+          <button id="resetStationBtn" type="button"
+            class="py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-red-600 hover:border-red-200 border border-slate-200/80 text-slate-600 text-[12px] font-bold press-effect transition">
+            リセット
+          </button>
         </div>
       </div>
-    </header>
 
-    <main id="mainContent" class="main-content"></main>
+      <!-- Card 2: QA Category Card (3 categories) -->
+      <div class="bg-white rounded-2xl shadow-card border border-slate-200/60 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[13px] font-bold text-slate-600">QA内容別 (タップで +1 ASIN)</h2>
+          <div class="text-[12px] font-semibold text-slate-500">
+            内訳計 <span id="categorySum" class="text-slateAccent font-bold tabular-nums ml-0.5">0</span>
+          </div>
+        </div>
 
-    <nav class="bottom-nav">
-      <button type="button" class="nav-btn active" data-tab="count">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
-        <span>カウント</span>
+        <div id="qaCategoryList" class="space-y-2.5">
+          <!-- Populated via JS (3 categories) -->
+        </div>
+      </div>
+
+      <!-- Card 3: Working Time & Pace Card -->
+      <div class="bg-white rounded-2xl shadow-card border border-slate-200/60 p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-[13px] font-bold text-slate-600">配置ごとの作業時間</h2>
+          <span id="otherRunningHint" class="hidden text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full">
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <!-- Working Time Box (HH:MM:SS with seconds on Count tab) -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 py-3 px-2 text-center">
+            <div class="text-[11px] font-semibold text-slate-500 mb-1">実働時間</div>
+            <div id="workingTimeDisplay" class="text-[22px] font-extrabold text-navyText tracking-tight tabular-nums leading-none">
+              0:00:00
+            </div>
+          </div>
+          <!-- Pace Box -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 py-3 px-2 text-center">
+            <div class="text-[11px] font-semibold text-slate-500 mb-1">ペース (ASIN/h)</div>
+            <div id="paceDisplay" class="text-[22px] font-extrabold text-navyText tracking-tight tabular-nums leading-none">
+              --
+            </div>
+          </div>
+        </div>
+
+        <!-- Timer Toggle Button -->
+        <button id="timerToggleBtn" type="button"
+          class="w-full py-3.5 rounded-xl bg-slateSoft hover:bg-[#dce6f0] border border-slateAccent/20 text-slateAccent text-[15px] font-bold flex items-center justify-center gap-2 press-effect transition">
+          <span id="timerBtnText">作業タイマー開始</span>
+        </button>
+
+        <!-- Progress Bar -->
+        <div class="mt-4">
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="progressBarFill" class="h-full bg-slateAccent rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 mt-1.5">
+            <span id="expectedText">現時点の目安: 0 ASIN</span>
+            <span id="progressPercentText" class="tabular-nums font-bold text-slate-700">0%</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== VIEW 2: 履歴 (SUMMARY & HISTORY) ==================== -->
+    <section id="view-history" class="hidden space-y-3.5">
+      <div class="bg-white rounded-2xl shadow-card border border-slate-200/60 p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-[14px] font-bold text-slate-800">配置別サマリー</h2>
+            <p id="historyDateLabel" class="text-[11px] font-medium text-slate-500 mt-0.5"></p>
+          </div>
+          <button id="copySummaryBtn" type="button"
+            class="px-3 py-1.5 rounded-lg bg-slateAccent hover:bg-slateAccentHover text-white text-[12px] font-bold flex items-center gap-1.5 shadow-sm press-effect transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            コピー
+          </button>
+        </div>
+
+        <!-- 3 Top Summary Boxes -->
+        <div class="grid grid-cols-3 gap-2 mb-3.5">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 text-center">
+            <div class="text-[10px] font-semibold text-slate-500">合計ASIN</div>
+            <div id="histTotalAsin" class="text-[18px] font-extrabold text-navyText tabular-nums">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 text-center">
+            <div class="text-[10px] font-semibold text-slate-500">合計実働時間</div>
+            <div id="histTotalTime" class="text-[18px] font-extrabold text-navyText tabular-nums">0:00</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 text-center">
+            <div class="text-[10px] font-semibold text-slate-500">全体ペース</div>
+            <div id="histTotalPace" class="text-[18px] font-extrabold text-slateAccent tabular-nums">--</div>
+          </div>
+        </div>
+
+        <!-- Fixed-width 100% Table with NO horizontal scrolling -->
+        <div class="w-full overflow-hidden">
+          <table class="w-full table-fixed border-collapse text-[11px] sm:text-[12px]">
+            <colgroup>
+              <col style="width: 24%;">
+              <col style="width: 15%;">
+              <col style="width: 12%;">
+              <col style="width: 13%;">
+              <col style="width: 12%;">
+              <col style="width: 12%;">
+              <col style="width: 12%;">
+            </colgroup>
+            <thead>
+              <tr class="border-b border-slate-200 text-[10px] sm:text-[11px] font-bold text-slate-500">
+                <th class="py-2 pr-1 text-left">配置</th>
+                <th class="py-2 px-0.5 text-center">時間</th>
+                <th class="py-2 px-0.5 text-center">ASIN</th>
+                <th class="py-2 px-0.5 text-center">ペース</th>
+                <th class="py-2 px-0.5 text-center" title="チェックインミス">CI</th>
+                <th class="py-2 px-0.5 text-center" title="作業者ミス">作業</th>
+                <th class="py-2 pl-0.5 text-center" title="ベンダー・セラー責">V/S</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-slate-100 text-[11px] sm:text-[12px]">
+              <!-- Populated via JS -->
+            </tbody>
+            <tfoot id="historyTableFoot" class="border-t-2 border-slate-200 bg-slate-50/80 text-[11px] sm:text-[12px] font-bold">
+              <!-- Populated via JS -->
+            </tfoot>
+          </table>
+        </div>
+
+        <p class="text-[10px] text-slate-400 mt-2.5 leading-relaxed">
+          ※ CI=チェックインミス / 作業=作業者ミス / V/S=ベンダー・セラー責
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: 設定 (SETTINGS) ==================== -->
+    <section id="view-settings" class="hidden space-y-3.5">
+      <div class="bg-white rounded-2xl shadow-card border border-slate-200/60 p-4 space-y-4">
+        <h2 class="text-[14px] font-bold text-slate-800 border-b border-slate-100 pb-2.5">アプリ設定</h2>
+
+        <!-- Target Pace Setting -->
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[13px] font-bold text-slate-700">目標ペース (ASIN/h)</div>
+            <div class="text-[11px] text-slate-500">進捗バーや目標バッジに反映されます</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="goalMinusBtn" type="button"
+              class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg press-effect transition">−</button>
+            <input id="goalInput" type="number" min="1" max="500" value="8"
+              class="w-14 h-9 text-center rounded-lg border border-slate-200 bg-slate-50 text-[15px] font-bold text-navyText focus:outline-none focus:ring-2 focus:ring-slateAccent/30 tabular-nums">
+            <button id="goalPlusBtn" type="button"
+              class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg press-effect transition">+</button>
+          </div>
+        </div>
+
+        <!-- Auto-stop other timers toggle -->
+        <div class="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div>
+            <div class="text-[13px] font-bold text-slate-700">他の配置のタイマーを自動停止</div>
+            <div class="text-[11px] text-slate-500">タイマー開始時、稼働中の他の配置を停止します</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input id="autoStopToggle" type="checkbox" class="sr-only peer" checked>
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-slateAccent"></div>
+          </label>
+        </div>
+
+        <!-- Danger zone: Clear selected date -->
+        <div class="pt-4 border-t border-slate-100">
+          <div class="text-[13px] font-bold text-slate-700 mb-1">データ管理</div>
+          <div class="text-[11px] text-slate-500 mb-3">現在選択中の日付のすべての配置データをリセットします。</div>
+          <button id="clearDateDataBtn" type="button"
+            class="w-full py-3 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-600 text-[13px] font-bold press-effect transition">
+            この日のデータをリセット
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-card border border-slate-200/60 p-4 text-[12px] text-slate-500 leading-relaxed">
+        <div class="font-bold text-slate-700 mb-1">ASINカウンターについて</div>
+        データは端末のブラウザ（localStorage）に日付ごと・配置ごとに自動保存されます。サーバーへの送信は行われません。
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation Bar (3 Tabs) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 pb-safe">
+    <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
+      <button type="button" data-nav="count"
+        class="nav-btn flex flex-col items-center justify-center gap-1 text-slateAccent font-bold transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </svg>
+        <span class="text-[10px]">カウント</span>
       </button>
-      <button type="button" class="nav-btn" data-tab="history">
-        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-        <span>履歴</span>
+
+      <button type="button" data-nav="history"
+        class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-8 4 16 3-8h4"/>
+        </svg>
+        <span class="text-[10px]">履歴</span>
       </button>
-      <button type="button" class="nav-btn" data-tab="settings">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"></path></svg>
-        <span>設定</span>
+
+      <button type="button" data-nav="settings"
+        class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span class="text-[10px]">設定</span>
       </button>
-    </nav>
+    </div>
+  </nav>
+
+  <!-- Custom Confirm Modal (No native alert/confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xs p-5 text-center border border-slate-100">
+      <h3 id="modalTitle" class="text-[15px] font-bold text-slate-800 mb-2">確認</h3>
+      <p id="modalMessage" class="text-[13px] text-slate-600 leading-relaxed mb-5"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="modalCancelBtn" type="button"
+          class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold press-effect transition">
+          キャンセル
+        </button>
+        <button id="modalOkBtn" type="button"
+          class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[13px] font-bold press-effect transition">
+          実行する
+        </button>
+      </div>
+    </div>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <!-- Bulk Add Modal (まとめ入力) -->
+  <div id="bulkModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5 border border-slate-100">
+      <div class="flex items-center justify-between mb-3.5">
+        <div>
+          <h3 class="text-[15px] font-bold text-slate-800">まとめ入力（一括追加）</h3>
+          <p id="bulkStationLabel" class="text-[11px] font-semibold text-slateAccent mt-0.5">対象配置: receive1次</p>
+        </div>
+        <button id="bulkCloseIconBtn" type="button" aria-label="閉じる"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center press-effect transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Count Input -->
+      <div class="mb-3.5">
+        <label for="bulkCountInput" class="block text-[12px] font-bold text-slate-600 mb-1.5">追加するASIN数</label>
+        <input id="bulkCountInput" type="number" inputmode="numeric" pattern="[0-9]*" min="1" placeholder="例: 100"
+          class="w-full h-12 px-4 rounded-xl border border-slate-200 bg-slate-50 text-[20px] font-extrabold text-navyText text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-slateAccent/30 focus:bg-white transition">
+        <!-- Quick-set chips -->
+        <div class="grid grid-cols-4 gap-2 mt-2">
+          <button type="button" data-bulk-chip="10"
+            class="bulk-chip py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-[12px] font-bold tabular-nums press-effect transition">10</button>
+          <button type="button" data-bulk-chip="30"
+            class="bulk-chip py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-[12px] font-bold tabular-nums press-effect transition">30</button>
+          <button type="button" data-bulk-chip="50"
+            class="bulk-chip py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-[12px] font-bold tabular-nums press-effect transition">50</button>
+          <button type="button" data-bulk-chip="100"
+            class="bulk-chip py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-700 text-[12px] font-bold tabular-nums press-effect transition">100</button>
+        </div>
+      </div>
+
+      <!-- QA Category Selection -->
+      <div class="mb-5">
+        <div class="text-[12px] font-bold text-slate-600 mb-1.5">QA内容を選択</div>
+        <div id="bulkCategoryOptions" class="space-y-1.5">
+          <button type="button" data-bulk-cat="checkin_miss"
+            class="bulk-cat-btn w-full px-3.5 py-2.5 rounded-xl border text-left text-[13px] font-bold flex items-center justify-between transition">
+            <span>チェックインミス</span>
+            <span class="bulk-cat-dot w-4 h-4 rounded-full border-2 flex items-center justify-center"></span>
+          </button>
+          <button type="button" data-bulk-cat="worker_miss"
+            class="bulk-cat-btn w-full px-3.5 py-2.5 rounded-xl border text-left text-[13px] font-bold flex items-center justify-between transition">
+            <span>作業者ミス</span>
+            <span class="bulk-cat-dot w-4 h-4 rounded-full border-2 flex items-center justify-center"></span>
+          </button>
+          <button type="button" data-bulk-cat="vendor_seller"
+            class="bulk-cat-btn w-full px-3.5 py-2.5 rounded-xl border text-left text-[13px] font-bold flex items-center justify-between transition">
+            <span>ベンダー・セラー責</span>
+            <span class="bulk-cat-dot w-4 h-4 rounded-full border-2 flex items-center justify-center"></span>
+          </button>
+          <button type="button" data-bulk-cat="none"
+            class="bulk-cat-btn w-full px-3.5 py-2 rounded-xl border text-left text-[12px] font-semibold flex items-center justify-between transition">
+            <span>内容なし（総数のみ）</span>
+            <span class="bulk-cat-dot w-4 h-4 rounded-full border-2 flex items-center justify-center"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="bulkCancelBtn" type="button"
+          class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[13px] font-bold press-effect transition">
+          キャンセル
+        </button>
+        <button id="bulkSubmitBtn" type="button"
+          class="py-3 rounded-xl bg-slateAccent hover:bg-slateAccentHover text-white text-[13px] font-bold shadow-btn press-effect transition">
+          追加する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200">
+    <div id="toastText" class="px-4 py-2 rounded-full bg-slate-800/90 text-white text-[12px] font-semibold shadow-lg whitespace-nowrap">
+      メッセージ
+    </div>
+  </div>
 
   <script>
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'asin_counter_ume_v1';
-      const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
-
-      const CATEGORIES = [
-        { id: 'checkin', label: 'チェックインミス' },
-        { id: 'over', label: '超過' },
-        { id: 'ambiguous', label: 'あいまい' },
-        { id: 'fba', label: 'FBAラベル不一致' },
-        { id: 'expiry', label: '有効期限' },
-        { id: 'worker', label: '作業者ミス' }
+      // -------------------- Constants --------------------
+      const STATIONS = [
+        { id: 'receive1', name: 'receive1次' },
+        { id: 'receive2', name: 'receive2次' },
+        { id: 'ais2', name: 'AIS2次' },
+        { id: 'pi', name: 'PI' },
+        { id: 'sim', name: 'SIM処理' }
       ];
 
-      let state = {
-        activeTab: 'count',
-        currentDate: getTodayStr(),
-        targetPerHour: 8,
-        records: {} // { 'YYYY-MM-DD': { count, elapsedSec, runningSinceMs, note, breakdown: {}, log: [] } }
-      };
+      const QA_CATEGORIES = [
+        { id: 'checkin_miss', label: 'チェックインミス', short: 'CI' },
+        { id: 'worker_miss', label: '作業者ミス', short: '作業' },
+        { id: 'vendor_seller', label: 'ベンダー・セラー責', short: 'V/S' }
+      ];
 
-      function getTodayStr(dt = new Date()) {
-        const y = dt.getFullYear();
-        const m = String(dt.getMonth() + 1).padStart(2, '0');
-        const d = String(dt.getDate()).padStart(2, '0');
+      const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
+      const STORAGE_KEY = 'asin_counter_data_v2';
+
+      // -------------------- State --------------------
+      let currentDate = getTodayDateObj();
+      let activeStationId = STATIONS[0].id;
+      let activeNav = 'count';
+      let store = {
+        settings: { goalPace: 8, autoStopOthers: true },
+        dates: {}
+      };
+      let timerInterval = null;
+      let toastTimeout = null;
+      let modalResolve = null;
+      let selectedBulkCategory = 'checkin_miss';
+
+      // -------------------- Date & Time Helpers --------------------
+      function getTodayDateObj() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function formatDateKey(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
         return `${y}-${m}-${d}`;
       }
 
-      function shiftDate(dateStr, delta) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        return getTodayStr(new Date(y, m - 1, d + delta));
+      function isSameDay(a, b) {
+        return a.getFullYear() === b.getFullYear() &&
+               a.getMonth() === b.getMonth() &&
+               a.getDate() === b.getDate();
       }
 
-      function formatDate(dateStr) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dt = new Date(y, m - 1, d);
-        return `${m}月${d}日 (${WEEKDAYS[dt.getDay()]})`;
+      function formatHeaderDate(dateObj) {
+        const m = dateObj.getMonth() + 1;
+        const d = dateObj.getDate();
+        const w = WEEKDAYS_JA[dateObj.getDay()];
+        const prefix = isSameDay(dateObj, getTodayDateObj()) ? '今日 ' : '';
+        return `${prefix}${m}月${d}日 (${w})`;
       }
 
-      function fmtSec(sec) {
-        const s = Math.max(0, Math.floor(sec));
-        const h = Math.floor(s / 3600);
-        const m = Math.floor((s % 3600) / 60);
-        const r = s % 60;
-        return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      function formatFullDate(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = dateObj.getMonth() + 1;
+        const d = dateObj.getDate();
+        const w = WEEKDAYS_JA[dateObj.getDay()];
+        return `${y}年${m}月${d}日 (${w})`;
       }
 
-      function showToast(msg) {
-        const el = document.getElementById('toast');
-        el.textContent = msg;
-        el.classList.add('show');
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => el.classList.remove('show'), 1800);
+      // HH:MM:SS for live Count tab
+      function formatDurationHMS(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       }
 
-      function getRecord(dateStr) {
-        if (!state.records[dateStr]) {
-          state.records[dateStr] = {
-            count: 0,
-            elapsedSec: 0,
-            runningSinceMs: null,
-            note: '',
-            breakdown: {},
-            log: []
-          };
-        }
-        const r = state.records[dateStr];
-        if (!r.breakdown || typeof r.breakdown !== 'object') r.breakdown = {};
-        if (!Array.isArray(r.log)) r.log = [];
-        return r;
+      // H:MM (NO SECONDS) for History tab and copied summary
+      function formatDurationHM(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        return `${h}:${String(m).padStart(2, '0')}`;
       }
 
-      function getTotalSec(rec) {
-        let sec = rec.elapsedSec || 0;
-        if (rec.runningSinceMs) {
-          sec += Math.floor((Date.now() - rec.runningSinceMs) / 1000);
-        }
-        return Math.max(0, sec);
+      function formatPace(asin, totalSeconds) {
+        if (totalSeconds <= 0 || asin <= 0) return '--';
+        const hours = totalSeconds / 3600;
+        const pace = asin / hours;
+        return Math.round(pace).toString();
       }
 
-      function calcPacePerHour(count, sec) {
-        if (sec < 60 || count <= 0) return 0;
-        return (count / (sec / 3600));
+      // -------------------- Data / localStorage Helpers --------------------
+      function createEmptyStationData() {
+        return {
+          totalAsin: 0,
+          categories: {
+            checkin_miss: 0,
+            worker_miss: 0,
+            vendor_seller: 0
+          },
+          elapsedSeconds: 0,
+          timerRunning: false,
+          timerStartedAt: null
+        };
       }
 
-      function save() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            targetPerHour: state.targetPerHour,
-            records: state.records
-          }));
-        } catch (e) {
-          console.error(e);
-        }
+      function createEmptyDayData() {
+        const obj = {};
+        STATIONS.forEach((st) => {
+          obj[st.id] = createEmptyStationData();
+        });
+        return obj;
       }
 
-      function load() {
+      function loadStore() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const p = JSON.parse(raw);
-          if (typeof p.targetPerHour === 'number' && p.targetPerHour > 0) {
-            state.targetPerHour = p.targetPerHour;
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              store.settings = {
+                goalPace: Math.max(1, parseInt(parsed.settings?.goalPace, 10) || 8),
+                autoStopOthers: typeof parsed.settings?.autoStopOthers === 'boolean' ? parsed.settings.autoStopOthers : true
+              };
+              store.dates = parsed.dates && typeof parsed.dates === 'object' ? parsed.dates : {};
+            }
           }
-          if (p.records && typeof p.records === 'object') {
-            state.records = p.records;
-          }
-        } catch (e) {
-          console.error(e);
+        } catch (err) {
+          console.error('Failed to load store:', err);
         }
       }
 
+      function saveStore() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        } catch (err) {
+          console.error('Failed to save store:', err);
+        }
+      }
+
+      function getCurrentDayData() {
+        const key = formatDateKey(currentDate);
+        if (!store.dates[key]) {
+          store.dates[key] = createEmptyDayData();
+        }
+        // Ensure all 5 stations exist
+        STATIONS.forEach((st) => {
+          if (!store.dates[key][st.id]) {
+            store.dates[key][st.id] = createEmptyStationData();
+          } else {
+            const d = store.dates[key][st.id];
+            if (!d.categories) {
+              d.categories = { checkin_miss: 0, worker_miss: 0, vendor_seller: 0 };
+            }
+            QA_CATEGORIES.forEach((c) => {
+              if (typeof d.categories[c.id] !== 'number') d.categories[c.id] = 0;
+            });
+          }
+        });
+        return store.dates[key];
+      }
+
+      function getStationData(stationId) {
+        return getCurrentDayData()[stationId];
+      }
+
+      function getLiveElapsedSeconds(stData) {
+        if (!stData) return 0;
+        let sec = Number(stData.elapsedSeconds) || 0;
+        if (stData.timerRunning && stData.timerStartedAt) {
+          const diff = Math.floor((Date.now() - stData.timerStartedAt) / 1000);
+          if (diff > 0) sec += diff;
+        }
+        return sec;
+      }
+
+      function stopStationTimer(stData) {
+        if (stData.timerRunning) {
+          stData.elapsedSeconds = getLiveElapsedSeconds(stData);
+          stData.timerRunning = false;
+          stData.timerStartedAt = null;
+        }
+      }
+
+      function startStationTimer(stData) {
+        if (!stData.timerRunning) {
+          stData.timerRunning = true;
+          stData.timerStartedAt = Date.now();
+        }
+      }
+
+      // -------------------- UI Helpers --------------------
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const toastText = document.getElementById('toastText');
+        toastText.textContent = msg;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 1800);
+      }
+
+      function openConfirmModal(title, message) {
+        return new Promise((resolve) => {
+          modalResolve = resolve;
+          document.getElementById('modalTitle').textContent = title;
+          document.getElementById('modalMessage').textContent = message;
+          document.getElementById('confirmModal').classList.remove('hidden');
+        });
+      }
+
+      function closeConfirmModal(result) {
+        document.getElementById('confirmModal').classList.add('hidden');
+        if (modalResolve) {
+          const fn = modalResolve;
+          modalResolve = null;
+          fn(result);
+        }
+      }
+
+      // -------------------- Bulk Modal Helpers --------------------
+      function updateBulkCategoryUI() {
+        document.querySelectorAll('.bulk-cat-btn').forEach((btn) => {
+          const catId = btn.getAttribute('data-bulk-cat');
+          const dot = btn.querySelector('.bulk-cat-dot');
+          const isSelected = catId === selectedBulkCategory;
+          if (isSelected) {
+            btn.className = 'bulk-cat-btn w-full px-3.5 py-2.5 rounded-xl border border-slateAccent bg-slateSoft text-slateAccent text-left text-[13px] font-bold flex items-center justify-between transition';
+            dot.className = 'bulk-cat-dot w-4 h-4 rounded-full border-2 border-slateAccent flex items-center justify-center';
+            dot.innerHTML = '<span class="w-2 h-2 rounded-full bg-slateAccent"></span>';
+          } else {
+            const textCls = catId === 'none' ? 'text-[12px] font-semibold text-slate-500' : 'text-[13px] font-bold text-slate-700';
+            btn.className = `bulk-cat-btn w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 ${textCls} text-left flex items-center justify-between transition`;
+            dot.className = 'bulk-cat-dot w-4 h-4 rounded-full border-2 border-slate-300 flex items-center justify-center';
+            dot.innerHTML = '';
+          }
+        });
+      }
+
+      function openBulkModal() {
+        const stObj = STATIONS.find((s) => s.id === activeStationId);
+        document.getElementById('bulkStationLabel').textContent = `対象配置: ${stObj ? stObj.name : ''}`;
+        document.getElementById('bulkCountInput').value = '';
+        updateBulkCategoryUI();
+        document.getElementById('bulkModal').classList.remove('hidden');
+        setTimeout(() => {
+          document.getElementById('bulkCountInput').focus();
+        }, 120);
+      }
+
+      function closeBulkModal() {
+        document.getElementById('bulkModal').classList.add('hidden');
+      }
+
+      // -------------------- Rendering --------------------
       function renderHeader() {
-        const btn = document.getElementById('btnDate');
-        const isToday = state.currentDate === getTodayStr();
-        btn.textContent = isToday ? `今日 ${formatDate(state.currentDate)}` : formatDate(state.currentDate);
-        btn.classList.toggle('not-today', !isToday);
+        document.getElementById('dateDisplayBtn').textContent = formatHeaderDate(currentDate);
+      }
+
+      function renderStationTabs() {
+        const container = document.getElementById('stationTabs');
+        const dayData = getCurrentDayData();
+        container.innerHTML = '';
+
+        STATIONS.forEach((st) => {
+          const stData = dayData[st.id];
+          const isActive = st.id === activeStationId;
+          const isRunning = stData && stData.timerRunning;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isActive
+            ? 'shrink-0 px-3 py-1.5 rounded-full bg-slateAccent text-white text-[12px] font-bold flex items-center gap-1.5 shadow-sm press-effect transition'
+            : 'shrink-0 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[12px] font-semibold flex items-center gap-1.5 press-effect transition';
+
+          btn.innerHTML = `
+            ${isRunning ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 timer-dot"></span>' : ''}
+            <span>${st.name}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            activeStationId = st.id;
+            renderAll();
+          });
+
+          container.appendChild(btn);
+        });
       }
 
       function renderCountView() {
-        const rec = getRecord(state.currentDate);
-        const totalSec = getTotalSec(rec);
-        const hours = totalSec / 3600;
-        const pace = calcPacePerHour(rec.count, totalSec);
-        const targetNow = Math.ceil(hours * state.targetPerHour);
-        const pct = targetNow > 0 ? Math.min(100, Math.round((rec.count / targetNow) * 100)) : 0;
-        const isRunning = !!rec.runningSinceMs;
+        const dayData = getCurrentDayData();
+        const stObj = STATIONS.find((s) => s.id === activeStationId);
+        const stData = dayData[activeStationId];
 
-        let badgeClass = 'pace-badge';
-        let badgeText = `目標 ${state.targetPerHour} ASIN/h`;
-        if (totalSec >= 60) {
-          if (pace >= state.targetPerHour) {
-            badgeClass += ' achieved';
-            badgeText = `達成中 ${pace.toFixed(1)} /h`;
-          } else {
-            badgeClass += ' low';
-            badgeText = `現在 ${pace.toFixed(1)} /h`;
-          }
+        document.getElementById('currentStationBadge').textContent = stObj ? stObj.name : '';
+        document.getElementById('goalBadge').textContent = `目標 ${store.settings.goalPace} ASIN/h`;
+        document.getElementById('mainCount').textContent = stData.totalAsin;
+
+        // Total across all 5 stations
+        let allTotal = 0;
+        STATIONS.forEach((s) => {
+          allTotal += dayData[s.id].totalAsin;
+        });
+        document.getElementById('allStationsTotalLine').innerHTML =
+          `全配置合計: <span class="text-slate-600 font-bold tabular-nums">${allTotal}</span> ASIN`;
+
+        // QA Categories (3 cards)
+        const catContainer = document.getElementById('qaCategoryList');
+        catContainer.innerHTML = '';
+        let catSum = 0;
+
+        QA_CATEGORIES.forEach((cat) => {
+          const count = stData.categories[cat.id] || 0;
+          catSum += count;
+          const isHighlighted = count > 0;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = isHighlighted
+            ? 'w-full px-4 py-3.5 rounded-xl bg-slateSoft border border-slateAccent/50 text-left flex items-center justify-between press-effect transition shadow-sm'
+            : 'w-full px-4 py-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-left flex items-center justify-between press-effect transition';
+
+          card.innerHTML = `
+            <span class="text-[14px] font-bold ${isHighlighted ? 'text-navyText' : 'text-slate-700'}">${cat.label}</span>
+            <span class="min-w-[34px] h-7 px-2 rounded-full flex items-center justify-center text-[13px] font-bold tabular-nums ${
+              isHighlighted ? 'bg-slateAccent text-white' : 'bg-white border border-slate-200 text-slate-500'
+            }">${count}</span>
+          `;
+
+          card.addEventListener('click', () => {
+            stData.categories[cat.id] = (stData.categories[cat.id] || 0) + 1;
+            stData.totalAsin += 1;
+            saveStore();
+            renderCountView();
+            renderHistoryView();
+          });
+
+          catContainer.appendChild(card);
+        });
+
+        document.getElementById('categorySum').textContent = catSum;
+
+        // Timer & Pace
+        updateTimerUI();
+      }
+
+      function updateTimerUI() {
+        const dayData = getCurrentDayData();
+        const stData = dayData[activeStationId];
+        const sec = getLiveElapsedSeconds(stData);
+
+        // Live HH:MM:SS on Count tab
+        document.getElementById('workingTimeDisplay').textContent = formatDurationHMS(sec);
+        document.getElementById('paceDisplay').textContent = formatPace(stData.totalAsin, sec);
+
+        // Running hint for other stations
+        const runningOthers = STATIONS.filter((s) => s.id !== activeStationId && dayData[s.id].timerRunning).map((s) => s.name);
+        const hintEl = document.getElementById('otherRunningHint');
+        if (runningOthers.length > 0) {
+          hintEl.textContent = `他稼働中: ${runningOthers.join(', ')}`;
+          hintEl.classList.remove('hidden');
+        } else {
+          hintEl.classList.add('hidden');
         }
 
-        const catButtonsHtml = CATEGORIES.map(cat => {
-          const c = rec.breakdown[cat.id] || 0;
-          return `
-            <button type="button" class="cat-btn ${c > 0 ? 'has-count' : ''}" data-cat-id="${cat.id}">
-              <span>${cat.label}</span>
-              <span class="cat-count">${c}</span>
-            </button>
-          `;
-        }).join('');
+        // Toggle button appearance
+        const btn = document.getElementById('timerToggleBtn');
+        const btnText = document.getElementById('timerBtnText');
+        if (stData.timerRunning) {
+          btn.className = 'w-full py-3.5 rounded-xl bg-slateAccent hover:bg-slateAccentHover text-white text-[15px] font-bold flex items-center justify-center gap-2 shadow-btn press-effect transition';
+          btnText.textContent = 'タイマー停止';
+        } else {
+          btn.className = 'w-full py-3.5 rounded-xl bg-slateSoft hover:bg-[#dce6f0] border border-slateAccent/20 text-slateAccent text-[15px] font-bold flex items-center justify-center gap-2 press-effect transition';
+          btnText.textContent = '作業タイマー開始';
+        }
 
-        const catTotalToday = CATEGORIES.reduce((s, cat) => s + (rec.breakdown[cat.id] || 0), 0);
+        // Progress bar vs target
+        const expected = (sec / 3600) * store.settings.goalPace;
+        const expectedRounded = Math.round(expected);
+        const pct = expected > 0 ? Math.min(100, Math.round((stData.totalAsin / expected) * 100)) : 0;
+        const displayPct = expected > 0 ? Math.round((stData.totalAsin / expected) * 100) : 0;
 
-        const main = document.getElementById('mainContent');
-        main.innerHTML = `
-          <div class="card">
-            <div class="counter-top">
-              <span style="font-size:13px; font-weight:700; color:var(--text-muted);">QA処理 ASIN数</span>
-              <span class="${badgeClass}" id="liveBadge">${badgeText}</span>
-            </div>
-
-            <div class="counter-main">
-              <button type="button" class="circle-btn" id="btnMinus" aria-label="1つ戻す">-</button>
-              <div class="count-display">
-                <div class="count-number">${rec.count}</div>
-                <div class="count-unit">ASIN</div>
-              </div>
-              <button type="button" class="circle-btn plus" id="btnPlus" aria-label="1増やす">
-                <span>+1</span>
-                <span style="font-size:11px; font-weight:600; margin-top:2px;">ASIN</span>
-              </button>
-            </div>
-
-            <div class="quick-row">
-              <button type="button" class="pill-btn" id="btnPlus5">+5 ASIN</button>
-              <button type="button" class="pill-btn" id="btnAddMin">+15分</button>
-              <button type="button" class="pill-btn" id="btnResetDay">リセット</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="section-title">
-              <span>QA内容別（タップで +1 ASIN）</span>
-              <span>内訳計 ${catTotalToday}</span>
-            </div>
-            <div class="cat-grid">
-              ${catButtonsHtml}
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="metrics-grid">
-              <div class="metric-box">
-                <div class="metric-label">実働時間</div>
-                <div class="metric-val" id="liveTimer">${fmtSec(totalSec)}</div>
-              </div>
-              <div class="metric-box">
-                <div class="metric-label">ペース (ASIN/h)</div>
-                <div class="metric-val accent" id="livePace">${totalSec >= 60 ? pace.toFixed(1) : '--'}</div>
-              </div>
-            </div>
-
-            <div class="timer-controls">
-              <button type="button" class="timer-btn ${isRunning ? 'running' : ''}" id="btnToggleTimer">
-                ${isRunning ? '作業を一時停止' : '作業タイマー開始'}
-              </button>
-            </div>
-
-            <div style="margin-top:12px;">
-              <div class="bar-track">
-                <div class="bar-fill" id="liveBar" style="width:${pct}%;"></div>
-              </div>
-              <div class="bar-meta">
-                <span id="liveTargetText">現時点の目安: ${targetNow} ASIN</span>
-                <span id="livePctText">${pct}%</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <label class="form-label" for="inpNote">メモ</label>
-            <textarea id="inpNote" class="form-control" rows="2" placeholder="今日の気づきや難しかった案件など">${rec.note || ''}</textarea>
-          </div>
-        `;
-
-        // 項目ボタン（全体+1 & 項目+1）
-        main.querySelectorAll('[data-cat-id]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const catId = btn.dataset.catId;
-            const cat = CATEGORIES.find(c => c.id === catId);
-            rec.count += 1;
-            rec.breakdown[catId] = (rec.breakdown[catId] || 0) + 1;
-            rec.log.push(catId);
-            save();
-            renderCountView();
-            if (cat) showToast(`${cat.label} +1`);
-          });
-        });
-
-        document.getElementById('btnPlus').addEventListener('click', () => {
-          rec.count += 1;
-          rec.log.push('plain');
-          save();
-          renderCountView();
-        });
-
-        document.getElementById('btnMinus').addEventListener('click', () => {
-          if (rec.count <= 0) return;
-          rec.count -= 1;
-          const last = rec.log.pop();
-          if (last && last !== 'plain' && rec.breakdown[last] > 0) {
-            rec.breakdown[last] -= 1;
-          }
-          save();
-          renderCountView();
-        });
-
-        document.getElementById('btnPlus5').addEventListener('click', () => {
-          rec.count += 5;
-          for (let i = 0; i < 5; i++) rec.log.push('plain');
-          save();
-          renderCountView();
-        });
-
-        document.getElementById('btnAddMin').addEventListener('click', () => {
-          rec.elapsedSec = (rec.elapsedSec || 0) + 15 * 60;
-          save();
-          renderCountView();
-          showToast('実働時間を +15分 しました');
-        });
-
-        document.getElementById('btnResetDay').addEventListener('click', () => {
-          rec.count = 0;
-          rec.elapsedSec = 0;
-          rec.runningSinceMs = null;
-          rec.breakdown = {};
-          rec.log = [];
-          save();
-          renderCountView();
-          showToast('この日のカウントをリセットしました');
-        });
-
-        document.getElementById('btnToggleTimer').addEventListener('click', () => {
-          if (rec.runningSinceMs) {
-            rec.elapsedSec = getTotalSec(rec);
-            rec.runningSinceMs = null;
-          } else {
-            rec.runningSinceMs = Date.now();
-          }
-          save();
-          renderCountView();
-        });
-
-        document.getElementById('inpNote').addEventListener('input', (e) => {
-          rec.note = e.target.value;
-          save();
-        });
+        document.getElementById('progressBarFill').style.width = `${pct}%`;
+        document.getElementById('expectedText').textContent = `現時点の目安: ${expectedRounded} ASIN`;
+        document.getElementById('progressPercentText').textContent = `${displayPct}%`;
       }
 
       function renderHistoryView() {
-        const dates = Object.keys(state.records)
-          .filter(d => {
-            const r = state.records[d];
-            return r && (r.count > 0 || r.elapsedSec > 0 || (r.note && r.note.trim()));
-          })
-          .sort((a, b) => (a < b ? 1 : -1));
+        const dayData = getCurrentDayData();
+        document.getElementById('historyDateLabel').textContent = formatFullDate(currentDate);
 
-        const main = document.getElementById('mainContent');
-        if (dates.length === 0) {
-          main.innerHTML = `<div class="card empty-state">まだ記録がありません。</div>`;
-          return;
-        }
+        const tbody = document.getElementById('historyTableBody');
+        const tfoot = document.getElementById('historyTableFoot');
+        tbody.innerHTML = '';
 
-        const totalAsin = dates.reduce((s, d) => s + (state.records[d].count || 0), 0);
-        const totalSec = dates.reduce((s, d) => s + getTotalSec(state.records[d]), 0);
-        const avgPace = calcPacePerHour(totalAsin, totalSec);
+        let totalSec = 0;
+        let totalAsin = 0;
+        let totalCI = 0;
+        let totalWorker = 0;
+        let totalVendor = 0;
 
-        // 全期間のQA内容別集計
-        const totalBreakdown = {};
-        let totalCatCount = 0;
-        dates.forEach(d => {
-          const b = state.records[d].breakdown || {};
-          CATEGORIES.forEach(cat => {
-            const c = b[cat.id] || 0;
-            totalBreakdown[cat.id] = (totalBreakdown[cat.id] || 0) + c;
-            totalCatCount += c;
-          });
+        STATIONS.forEach((st) => {
+          const d = dayData[st.id];
+          const sec = getLiveElapsedSeconds(d);
+          const ci = d.categories.checkin_miss || 0;
+          const wk = d.categories.worker_miss || 0;
+          const vs = d.categories.vendor_seller || 0;
+
+          totalSec += sec;
+          totalAsin += d.totalAsin;
+          totalCI += ci;
+          totalWorker += wk;
+          totalVendor += vs;
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/80 transition';
+          tr.innerHTML = `
+            <td class="py-2.5 pr-1 font-bold text-slate-700 text-left truncate">
+              <div class="flex items-center gap-1 min-w-0">
+                ${d.timerRunning ? '<span class="w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-500 timer-dot"></span>' : ''}
+                <span class="truncate">${st.name}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap text-slate-600">${formatDurationHM(sec)}</td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap font-bold text-navyText">${d.totalAsin}</td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap text-slateAccent font-semibold">${formatPace(d.totalAsin, sec)}</td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap text-slate-600">${ci}</td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap text-slate-600">${wk}</td>
+            <td class="py-2.5 pl-0.5 text-center tabular-nums whitespace-nowrap text-slate-600">${vs}</td>
+          `;
+          tbody.appendChild(tr);
         });
 
-        const sortedCats = [...CATEGORIES].sort((a, b) => (totalBreakdown[b.id] || 0) - (totalBreakdown[a.id] || 0));
-        const breakdownHtml = totalCatCount > 0 ? sortedCats.map(cat => {
-          const c = totalBreakdown[cat.id] || 0;
-          const pct = Math.round((c / totalCatCount) * 100);
-          return `
-            <div class="stat-row">
-              <div class="stat-head">
-                <span>${cat.label}</span>
-                <span>${c}件 (${pct}%)</span>
-              </div>
-              <div class="stat-track">
-                <div class="stat-fill" style="width:${pct}%;"></div>
-              </div>
-            </div>
-          `;
-        }).join('') : `<div style="font-size:13px; color:var(--text-muted);">QA内容別の記録はまだありません。</div>`;
-
-        const rowsHtml = dates.map(d => {
-          const r = state.records[d];
-          const sec = getTotalSec(r);
-          const pace = calcPacePerHour(r.count, sec);
-          const b = r.breakdown || {};
-          const topSummary = CATEGORIES
-            .filter(cat => (b[cat.id] || 0) > 0)
-            .map(cat => `${cat.label}${b[cat.id]}`)
-            .join(' / ');
-          return `
-            <div class="history-row" data-jump-date="${d}">
-              <div style="min-width:0; padding-right:8px;">
-                <div class="history-date">${formatDate(d)}</div>
-                <div class="history-sub">実働 ${fmtSec(sec)}${r.note ? ` ・ ${r.note.slice(0, 16)}` : ''}</div>
-                ${topSummary ? `<div class="history-sub" style="margin-top:2px;">${topSummary}</div>` : ''}
-              </div>
-              <div class="history-right" style="flex-shrink:0;">
-                <div class="history-count">${r.count} ASIN</div>
-                <div class="history-sub">${sec >= 60 ? `${pace.toFixed(1)} /h` : '--'}</div>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        main.innerHTML = `
-          <div class="card">
-            <div class="metrics-grid" style="margin-bottom:0;">
-              <div class="metric-box">
-                <div class="metric-label">累計処理数</div>
-                <div class="metric-val">${totalAsin}</div>
-              </div>
-              <div class="metric-box">
-                <div class="metric-label">平均ペース</div>
-                <div class="metric-val accent">${totalSec >= 60 ? `${avgPace.toFixed(1)}/h` : '--'}</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="section-title">
-              <span>QA内容別 内訳（累計）</span>
-              <span>${totalCatCount}件</span>
-            </div>
-            ${breakdownHtml}
-          </div>
-
-          <div class="card">${rowsHtml}</div>
+        tfoot.innerHTML = `
+          <tr>
+            <td class="py-2.5 pr-1 text-left text-navyText">合計</td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap text-navyText">${formatDurationHM(totalSec)}</td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap text-navyText">${totalAsin}</td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap text-slateAccent">${formatPace(totalAsin, totalSec)}</td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap text-navyText">${totalCI}</td>
+            <td class="py-2.5 px-0.5 text-center tabular-nums whitespace-nowrap text-navyText">${totalWorker}</td>
+            <td class="py-2.5 pl-0.5 text-center tabular-nums whitespace-nowrap text-navyText">${totalVendor}</td>
+          </tr>
         `;
 
-        main.querySelectorAll('[data-jump-date]').forEach(el => {
-          el.addEventListener('click', () => {
-            state.currentDate = el.dataset.jumpDate;
-            state.activeTab = 'count';
-            renderAll();
-          });
-        });
+        document.getElementById('histTotalAsin').textContent = totalAsin;
+        document.getElementById('histTotalTime').textContent = formatDurationHM(totalSec);
+        document.getElementById('histTotalPace').textContent = formatPace(totalAsin, totalSec);
       }
 
       function renderSettingsView() {
-        const main = document.getElementById('mainContent');
-        main.innerHTML = `
-          <div class="card">
-            <label class="form-label" for="inpTarget">1時間あたりの目標（ASIN/h）</label>
-            <input type="number" id="inpTarget" class="form-control" min="1" max="100" inputmode="numeric" value="${state.targetPerHour}" />
-          </div>
-          <div class="card">
-            <div class="form-label">全データ管理</div>
-            <button type="button" class="pill-btn" id="btnClearAll" style="width:100%; color:var(--danger); border-color:var(--danger);">すべての履歴を削除</button>
-          </div>
-        `;
+        document.getElementById('goalInput').value = store.settings.goalPace;
+        document.getElementById('autoStopToggle').checked = store.settings.autoStopOthers;
+      }
 
-        document.getElementById('inpTarget').addEventListener('change', (e) => {
-          const val = Math.max(1, Number(e.target.value) || 8);
-          state.targetPerHour = val;
-          save();
-          showToast(`目標を ${val} ASIN/h に変更しました`);
-        });
-        document.getElementById('btnClearAll').addEventListener('click', () => {
-          state.records = {};
-          save();
-          renderAll();
-          showToast('全履歴を削除しました');
+      function renderNav() {
+        document.getElementById('view-count').classList.toggle('hidden', activeNav !== 'count');
+        document.getElementById('view-history').classList.toggle('hidden', activeNav !== 'history');
+        document.getElementById('view-settings').classList.toggle('hidden', activeNav !== 'settings');
+        document.getElementById('stationTabsWrapper').classList.toggle('hidden', activeNav !== 'count');
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const isMatch = btn.getAttribute('data-nav') === activeNav;
+          btn.classList.toggle('text-slateAccent', isMatch);
+          btn.classList.toggle('font-bold', isMatch);
+          btn.classList.toggle('text-slate-400', !isMatch);
+          btn.classList.toggle('font-medium', !isMatch);
         });
       }
 
       function renderAll() {
         renderHeader();
-        document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
-        });
-        if (state.activeTab === 'count') renderCountView();
-        else if (state.activeTab === 'history') renderHistoryView();
-        else renderSettingsView();
+        renderStationTabs();
+        renderCountView();
+        renderHistoryView();
+        renderSettingsView();
+        renderNav();
       }
 
-      document.getElementById('btnPrev').addEventListener('click', () => {
-        state.currentDate = shiftDate(state.currentDate, -1);
-        renderAll();
-      });
-      document.getElementById('btnNext').addEventListener('click', () => {
-        state.currentDate = shiftDate(state.currentDate, 1);
-        renderAll();
-      });
-      document.getElementById('btnDate').addEventListener('click', () => {
-        state.currentDate = getTodayStr();
-        renderAll();
-      });
-      document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.activeTab = btn.dataset.tab;
+      // -------------------- Copy Summary (H:MM, NO SECONDS) --------------------
+      function buildSummaryText() {
+        const dayData = getCurrentDayData();
+        const lines = [];
+        lines.push(`【ASINカウンター実績】 ${formatFullDate(currentDate)}`);
+        lines.push('');
+
+        let totalSec = 0;
+        let totalAsin = 0;
+        let totalCI = 0;
+        let totalWk = 0;
+        let totalVS = 0;
+
+        STATIONS.forEach((st) => {
+          const d = dayData[st.id];
+          const sec = getLiveElapsedSeconds(d);
+          const ci = d.categories.checkin_miss || 0;
+          const wk = d.categories.worker_miss || 0;
+          const vs = d.categories.vendor_seller || 0;
+
+          totalSec += sec;
+          totalAsin += d.totalAsin;
+          totalCI += ci;
+          totalWk += wk;
+          totalVS += vs;
+
+          lines.push(`■ ${st.name}`);
+          lines.push(`  時間: ${formatDurationHM(sec)} / ASIN: ${d.totalAsin} / ペース: ${formatPace(d.totalAsin, sec)}/h`);
+          lines.push(`  チェックインミス: ${ci} / 作業者ミス: ${wk} / ベンダー・セラー責: ${vs}`);
+        });
+
+        lines.push('');
+        lines.push('━━━━━━━━━━━━━━');
+        lines.push(`合計時間: ${formatDurationHM(totalSec)}`);
+        lines.push(`合計ASIN: ${totalAsin} (ペース: ${formatPace(totalAsin, totalSec)}/h)`);
+        lines.push(`内訳: CIミス ${totalCI} / 作業者ミス ${totalWk} / ベンダー・セラー責 ${totalVS}`);
+
+        return lines.join('\n');
+      }
+
+      function copyToClipboard(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('サマリーをコピーしました');
+        } catch (err) {
+          showToast('コピーに失敗しました');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      // -------------------- Event Bindings --------------------
+      function bindEvents() {
+        // Date switching
+        document.getElementById('prevDateBtn').addEventListener('click', () => {
+          currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 1);
           renderAll();
         });
-      });
+        document.getElementById('nextDateBtn').addEventListener('click', () => {
+          currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 1);
+          renderAll();
+        });
+        document.getElementById('dateDisplayBtn').addEventListener('click', () => {
+          currentDate = getTodayDateObj();
+          renderAll();
+        });
 
-      // 1秒ごとのライブ更新
-      setInterval(() => {
-        if (state.activeTab !== 'count') return;
-        const rec = getRecord(state.currentDate);
-        if (!rec.runningSinceMs) return;
-        const totalSec = getTotalSec(rec);
-        const pace = calcPacePerHour(rec.count, totalSec);
-        const targetNow = Math.ceil((totalSec / 3600) * state.targetPerHour);
-        const pct = targetNow > 0 ? Math.min(100, Math.round((rec.count / targetNow) * 100)) : 0;
+        // Main counter buttons
+        document.getElementById('plusBtn').addEventListener('click', () => {
+          const stData = getStationData(activeStationId);
+          stData.totalAsin += 1;
+          saveStore();
+          renderCountView();
+          renderHistoryView();
+        });
 
-        const timerEl = document.getElementById('liveTimer');
-        const paceEl = document.getElementById('livePace');
-        const badgeEl = document.getElementById('liveBadge');
-        const barEl = document.getElementById('liveBar');
-        const targetEl = document.getElementById('liveTargetText');
-        const pctEl = document.getElementById('livePctText');
+        document.getElementById('minusBtn').addEventListener('click', () => {
+          const stData = getStationData(activeStationId);
+          if (stData.totalAsin > 0) {
+            stData.totalAsin -= 1;
+            saveStore();
+            renderCountView();
+            renderHistoryView();
+          }
+        });
 
-        if (timerEl) timerEl.textContent = fmtSec(totalSec);
-        if (paceEl) paceEl.textContent = totalSec >= 60 ? pace.toFixed(1) : '--';
-        if (barEl) barEl.style.width = `${pct}%`;
-        if (targetEl) targetEl.textContent = `現時点の目安: ${targetNow} ASIN`;
-        if (pctEl) pctEl.textContent = `${pct}%`;
-        if (badgeEl && totalSec >= 60) {
-          badgeEl.className = pace >= state.targetPerHour ? 'pace-badge achieved' : 'pace-badge low';
-          badgeEl.textContent = pace >= state.targetPerHour
-            ? `達成中 ${pace.toFixed(1)} /h`
-            : `現在 ${pace.toFixed(1)} /h`;
-        }
-      }, 1000);
+        document.getElementById('plus5Btn').addEventListener('click', () => {
+          const stData = getStationData(activeStationId);
+          stData.totalAsin += 5;
+          saveStore();
+          renderCountView();
+          renderHistoryView();
+          showToast('+5 ASIN 追加しました');
+        });
 
-      load();
-      renderAll();
+        document.getElementById('plus15MinBtn').addEventListener('click', () => {
+          const stData = getStationData(activeStationId);
+          stData.elapsedSeconds = (stData.elapsedSeconds || 0) + 15 * 60;
+          saveStore();
+          renderCountView();
+          renderHistoryView();
+          showToast('+15分 追加しました');
+        });
+
+        document.getElementById('resetStationBtn').addEventListener('click', async () => {
+          const stObj = STATIONS.find((s) => s.id === activeStationId);
+          const ok = await openConfirmModal(
+            '配置データのリセット',
+            `「${stObj ? stObj.name : ''}」のASIN数・QA内訳・作業時間を0にリセットしますか？`
+          );
+          if (ok) {
+            const dayData = getCurrentDayData();
+            dayData[activeStationId] = createEmptyStationData();
+            saveStore();
+            renderAll();
+            showToast('リセットしました');
+          }
+        });
+
+        // Bulk modal events
+        document.getElementById('bulkAddBtn').addEventListener('click', openBulkModal);
+        document.getElementById('bulkCancelBtn').addEventListener('click', closeBulkModal);
+        document.getElementById('bulkCloseIconBtn').addEventListener('click', closeBulkModal);
+        document.getElementById('bulkModal').addEventListener('click', (e) => {
+          if (e.target.id === 'bulkModal') closeBulkModal();
+        });
+
+        document.querySelectorAll('.bulk-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            document.getElementById('bulkCountInput').value = chip.getAttribute('data-bulk-chip');
+          });
+        });
+
+        document.querySelectorAll('.bulk-cat-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedBulkCategory = btn.getAttribute('data-bulk-cat');
+            updateBulkCategoryUI();
+          });
+        });
+
+        document.getElementById('bulkSubmitBtn').addEventListener('click', () => {
+          const val = parseInt(document.getElementById('bulkCountInput').value, 10);
+          if (!val || val <= 0) {
+            showToast('1以上の数値を入力してください');
+            return;
+          }
+          const stData = getStationData(activeStationId);
+          stData.totalAsin += val;
+          if (selectedBulkCategory !== 'none') {
+            stData.categories[selectedBulkCategory] = (stData.categories[selectedBulkCategory] || 0) + val;
+          }
+          saveStore();
+          closeBulkModal();
+          renderCountView();
+          renderHistoryView();
+          const catObj = QA_CATEGORIES.find((c) => c.id === selectedBulkCategory);
+          const catLabel = catObj ? `（${catObj.label}）` : '';
+          showToast(`+${val} ASIN${catLabel} を追加しました`);
+        });
+
+        // Timer toggle
+        document.getElementById('timerToggleBtn').addEventListener('click', () => {
+          const dayData = getCurrentDayData();
+          const stData = dayData[activeStationId];
+          if (stData.timerRunning) {
+            stopStationTimer(stData);
+          } else {
+            if (store.settings.autoStopOthers) {
+              STATIONS.forEach((s) => {
+                if (s.id !== activeStationId && dayData[s.id].timerRunning) {
+                  stopStationTimer(dayData[s.id]);
+                }
+              });
+            }
+            startStationTimer(stData);
+          }
+          saveStore();
+          renderStationTabs();
+          updateTimerUI();
+          renderHistoryView();
+        });
+
+        // Copy summary button
+        document.getElementById('copySummaryBtn').addEventListener('click', () => {
+          copyToClipboard(buildSummaryText());
+        });
+
+        // Bottom Navigation
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeNav = btn.getAttribute('data-nav');
+            renderNav();
+            if (activeNav === 'history') {
+              renderHistoryView();
+            }
+          });
+        });
+
+        // Settings
+        document.getElementById('goalMinusBtn').addEventListener('click', () => {
+          store.settings.goalPace = Math.max(1, store.settings.goalPace - 1);
+          saveStore();
+          renderSettingsView();
+          renderCountView();
+        });
+        document.getElementById('goalPlusBtn').addEventListener('click', () => {
+          store.settings.goalPace = Math.min(500, store.settings.goalPace + 1);
+          saveStore();
+          renderSettingsView();
+          renderCountView();
+        });
+        document.getElementById('goalInput').addEventListener('change', (e) => {
+          const v = parseInt(e.target.value, 10);
+          store.settings.goalPace = isNaN(v) ? 8 : Math.min(500, Math.max(1, v));
+          saveStore();
+          renderSettingsView();
+          renderCountView();
+        });
+        document.getElementById('autoStopToggle').addEventListener('change', (e) => {
+          store.settings.autoStopOthers = e.target.checked;
+          saveStore();
+        });
+        document.getElementById('clearDateDataBtn').addEventListener('click', async () => {
+          const ok = await openConfirmModal(
+            'この日のデータをリセット',
+            `${formatFullDate(currentDate)} の全配置（5配置）のデータをリセットしますか？`
+          );
+          if (ok) {
+            store.dates[formatDateKey(currentDate)] = createEmptyDayData();
+            saveStore();
+            renderAll();
+            showToast('この日のデータをリセットしました');
+          }
+        });
+
+        // Confirm modal buttons
+        document.getElementById('modalCancelBtn').addEventListener('click', () => closeConfirmModal(false));
+        document.getElementById('modalOkBtn').addEventListener('click', () => closeConfirmModal(true));
+        document.getElementById('confirmModal').addEventListener('click', (e) => {
+          if (e.target.id === 'confirmModal') closeConfirmModal(false);
+        });
+      }
+
+      // -------------------- Init --------------------
+      function init() {
+        loadStore();
+        bindEvents();
+        renderAll();
+
+        // Update live timers every second
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          if (activeNav === 'count') {
+            updateTimerUI();
+          } else if (activeNav === 'history') {
+            renderHistoryView();
+          }
+        }, 1000);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
     })();
   </script>
 </body>
